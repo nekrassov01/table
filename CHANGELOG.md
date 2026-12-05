@@ -1,5 +1,10 @@
 # Changelog
 
+## [v0.2.4](https://github.com/nekrassov01/table/compare/v0.2.3...v0.2.4) - 2026-12-05
+
+- Update dependencies by @nekrassov01 in https://github.com/nekrassov01/table/pull/61
+- Update dependencies by @nekrassov01 in https://github.com/nekrassov01/table/pull/63
+
 ## [v0.2.3](https://github.com/nekrassov01/table/compare/v0.2.2...v0.2.3) - 2026-11-05
 
 - Support per-column placeholders by @nekrassov01 in https://github.com/nekrassov01/table/pull/52
