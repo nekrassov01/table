@@ -6,7 +6,7 @@ replace github.com/nekrassov01/table => ../
 
 require (
 	github.com/alexeyco/simpletable v1.2.1
-	github.com/jedib0t/go-pretty/v6 v6.9.3
+	github.com/jedib0t/go-pretty/v6 v6.9.4
 	github.com/nekrassov01/table v0.0.0
 	github.com/olekukonko/tablewriter v1.1.5
 )
