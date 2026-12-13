@@ -571,7 +571,7 @@ func Test_parseGoldenTests(t *testing.T) {
 func TestGolden_Table(t *testing.T) {
 	WithBeta()
 	pkg.WithAlpha()
-	testutil.AssertGolden(t, "table_value", nil)
+	testutil.AssertGolden(t, "table_value", goldenValue().renderTable(t))
 }
 
 func TestGolden_Invalid(t *testing.T) {
@@ -581,6 +581,14 @@ func TestGolden_Invalid(t *testing.T) {
 
 func TestGolden_NonString(t *testing.T) {
 	testutil.AssertGolden(t, name, nil)
+}
+
+func goldenValue() input {
+	return newInput(WithGamma(), WithBeta())
+}
+
+func goldenUnused() input {
+	return newInput(WithUnused())
 }
 
 func helper() {}
@@ -595,7 +603,7 @@ func (suite) TestGolden_Method(t *testing.T) {}
 					{
 						function: "TestGolden_Table",
 						name:     "table_value",
-						options:  []string{"WithAlpha", "WithBeta"},
+						options:  []string{"WithAlpha", "WithBeta", "WithGamma"},
 					},
 					{
 						function: "TestGolden_Invalid",

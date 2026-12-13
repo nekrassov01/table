@@ -193,6 +193,14 @@ func parseGoldenTests(path string) ([]goldenTest, error) {
 	if err != nil {
 		return nil, err
 	}
+	// A Table and Stream pair may share its options through a local fixture.
+	fixtures := make(map[string]*ast.BlockStmt)
+	for _, declaration := range file.Decls {
+		fn, ok := declaration.(*ast.FuncDecl)
+		if ok && fn.Recv == nil && strings.HasPrefix(fn.Name.Name, "golden") {
+			fixtures[fn.Name.Name] = fn.Body
+		}
+	}
 	tests := make([]goldenTest, 0)
 	for _, declaration := range file.Decls {
 		function, ok := declaration.(*ast.FuncDecl)
@@ -204,13 +212,22 @@ func parseGoldenTests(path string) ([]goldenTest, error) {
 		}
 		calls := 0
 		optionSet := make(map[string]struct{})
+		collectOption := func(node ast.Node) bool {
+			if call, ok := node.(*ast.CallExpr); ok {
+				if name := callName(call.Fun); strings.HasPrefix(name, "With") {
+					optionSet[name] = struct{}{}
+				}
+			}
+			return true
+		}
 		ast.Inspect(function.Body, func(node ast.Node) bool {
 			call, ok := node.(*ast.CallExpr)
 			if !ok {
 				return true
 			}
-			if name := callName(call.Fun); strings.HasPrefix(name, "With") {
-				optionSet[name] = struct{}{}
+			collectOption(call)
+			if id, ok := call.Fun.(*ast.Ident); ok && fixtures[id.Name] != nil {
+				ast.Inspect(fixtures[id.Name], collectOption)
 			}
 			selector, ok := call.Fun.(*ast.SelectorExpr)
 			if !ok || selector.Sel.Name != "AssertGolden" || len(call.Args) < 2 {
