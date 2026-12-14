@@ -17,1640 +17,1137 @@ type (
 )
 
 func TestGolden_TableAllPlaceholder(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"A", "B", "C"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.Any(nil), table.Any(nil), table.Any(nil)},
-		{table.Any(nil), table.Any(nil), table.Any(nil)},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_all_placeholder", buf.Bytes())
+	testutil.AssertGolden(t, "common_all_placeholder", goldenAllPlaceholder().renderTable(t))
 }
 
 func TestGolden_StreamAllPlaceholder(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"A", "B", "C"}),
-	)
-	if err := s.Render([]table.Value{table.Any(nil), table.Any(nil), table.Any(nil)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.Any(nil), table.Any(nil), table.Any(nil)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_all_placeholder", buf.Bytes())
+	testutil.AssertGolden(t, "common_all_placeholder", goldenAllPlaceholder().renderStream(t))
 }
 
 func TestGolden_TableBandBlank(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"Name", "A", "B", "Total"}),
-		WithFooter(func() [][]string {
-			return [][]string{{"Total", ""}}
-		}),
-		WithPlaceholder(AllColumns(), "-"),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("x"), table.Int(1), table.Int(2), table.Int(3)},
-		{table.String("y"), table.Any(nil), table.Int(5)},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_band_blank", buf.Bytes())
+	testutil.AssertGolden(t, "common_band_blank", goldenBandBlank().renderTable(t))
 }
 
 func TestGolden_StreamBandBlank(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"Name", "A", "B", "Total"}),
-		WithFooter(func() [][]string {
-			return [][]string{{"Total", ""}}
-		}),
-		WithPlaceholder(AllColumns(), "-"),
-	)
-	for _, row := range [][]table.Value{{table.String("x"), table.Int(1), table.Int(2), table.Int(3)}, {table.String("y"), table.Any(nil), table.Int(5)}} {
-		if err := s.Render(row); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_band_blank", buf.Bytes())
+	testutil.AssertGolden(t, "common_band_blank", goldenBandBlank().renderStream(t))
 }
 
 func TestGolden_TableBasic(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"Name", "Value"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("foo"), table.Int(1)},
-		{table.String("bar"), table.Int(2)},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_basic", buf.Bytes())
+	testutil.AssertGolden(t, "common_basic", goldenBasic().renderTable(t))
 }
 
 func TestGolden_StreamBasic(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"Name", "Value"}),
-	)
-	if err := s.Render([]table.Value{table.String("foo"), table.Int(1)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("bar"), table.Int(2)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_basic", buf.Bytes())
+	testutil.AssertGolden(t, "common_basic", goldenBasic().renderStream(t))
 }
 
 func TestGolden_TableCJK(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"日本語", "ASCII"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("あいう"), table.String("abc")},
-		{table.String("日本"), table.String("longer-text")},
-		{table.String("テスト"), table.String("x")},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_cjk", buf.Bytes())
+	testutil.AssertGolden(t, "common_cjk", goldenCJK().renderTable(t))
 }
 
 func TestGolden_StreamCJK(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"日本語", "ASCII"}),
-	)
-	if err := s.Render([]table.Value{table.String("あいう"), table.String("abc")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("日本"), table.String("longer-text")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("テスト"), table.String("x")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_cjk", buf.Bytes())
-}
-
-func TestGolden_TableControlChars(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"A", "B", "C"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("a\tb"), table.String("c\vd"), table.String("e\x00f")},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_control_chars", buf.Bytes())
-}
-
-func TestGolden_StreamControlChars(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"A", "B", "C"}),
-	)
-	if err := s.Render([]table.Value{table.String("a\tb"), table.String("c\vd"), table.String("e\x00f")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_control_chars", buf.Bytes())
+	testutil.AssertGolden(t, "common_cjk", goldenCJK().renderStream(t))
 }
 
 func TestGolden_TableCRLFQuote(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithCRLF(),
-		WithHeader([]string{"Key", "Value"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("crlf"), table.String("a\r\nb")},
-		{table.String("cr"), table.String("a\rb")},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_crlf_quote", buf.Bytes())
+	testutil.AssertGolden(t, "common_crlf_quote", goldenCRLFQuote().renderTable(t))
 }
 
 func TestGolden_StreamCRLFQuote(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithCRLF(),
-		WithHeader([]string{"Key", "Value"}),
-	)
-	if err := s.Render([]table.Value{table.String("crlf"), table.String("a\r\nb")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("cr"), table.String("a\rb")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_crlf_quote", buf.Bytes())
+	testutil.AssertGolden(t, "common_crlf_quote", goldenCRLFQuote().renderStream(t))
 }
 
-func TestGolden_TableDelimiterUnicode(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithDelimiter('・'),
-		WithHeader([]string{"A", "B"}),
-	)
-	if err := tb.Render([][]table.Value{{table.String("alpha"), table.String("x・y")}, {table.String("beta"), table.String("a,b")}}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_delimiter_unicode", buf.Bytes())
+func TestGolden_TableControlChars(t *testing.T) {
+	testutil.AssertGolden(t, "common_control_chars", goldenControlChars().renderTable(t))
 }
 
-func TestGolden_StreamDelimiterUnicode(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithDelimiter('・'),
-		WithHeader([]string{"A", "B"}),
-	)
-	for _, r := range [][]table.Value{{table.String("alpha"), table.String("x・y")}, {table.String("beta"), table.String("a,b")}} {
-		if err := s.Render(r); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_delimiter_unicode", buf.Bytes())
+func TestGolden_StreamControlChars(t *testing.T) {
+	testutil.AssertGolden(t, "common_control_chars", goldenControlChars().renderStream(t))
 }
 
 func TestGolden_TableDelimiterPlaceholder(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithDelimiter(';'),
-		WithPlaceholder(AllColumns(), "-"),
-		WithHeader([]string{"A", "B"}),
-	)
-	if err := tb.Render([][]table.Value{{table.String("x"), table.Any(nil)}, {table.Any(nil), table.String("q")}}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_delimiter_placeholder", buf.Bytes())
+	testutil.AssertGolden(t, "common_delimiter_placeholder", goldenDelimiterPlaceholder().renderTable(t))
 }
 
 func TestGolden_StreamDelimiterPlaceholder(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithDelimiter(';'),
-		WithPlaceholder(AllColumns(), "-"),
-		WithHeader([]string{"A", "B"}),
-	)
-	for _, r := range [][]table.Value{{table.String("x"), table.Any(nil)}, {table.Any(nil), table.String("q")}} {
-		if err := s.Render(r); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_delimiter_placeholder", buf.Bytes())
+	testutil.AssertGolden(t, "common_delimiter_placeholder", goldenDelimiterPlaceholder().renderStream(t))
 }
 
 func TestGolden_TableDelimiterTransformer(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithDelimiter(';'),
-		WithTransformer(Columns(1), func(table.Value) string {
-			return `a;b"c`
-		}),
-		WithHeader([]string{"A", "B"}),
-	)
-	if err := tb.Render([][]table.Value{{table.String("x"), table.String("y")}, {table.String("p"), table.String("q")}}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_delimiter_transformer", buf.Bytes())
+	testutil.AssertGolden(t, "common_delimiter_transformer", goldenDelimiterTransformer().renderTable(t))
 }
 
 func TestGolden_StreamDelimiterTransformer(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithDelimiter(';'),
-		WithTransformer(Columns(1), func(table.Value) string {
-			return `a;b"c`
-		}),
-		WithHeader([]string{"A", "B"}),
-	)
-	for _, r := range [][]table.Value{{table.String("x"), table.String("y")}, {table.String("p"), table.String("q")}} {
-		if err := s.Render(r); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_delimiter_transformer", buf.Bytes())
+	testutil.AssertGolden(t, "common_delimiter_transformer", goldenDelimiterTransformer().renderStream(t))
+}
+
+func TestGolden_TableDelimiterUnicode(t *testing.T) {
+	testutil.AssertGolden(t, "common_delimiter_unicode", goldenDelimiterUnicode().renderTable(t))
+}
+
+func TestGolden_StreamDelimiterUnicode(t *testing.T) {
+	testutil.AssertGolden(t, "common_delimiter_unicode", goldenDelimiterUnicode().renderStream(t))
 }
 
 func TestGolden_TableEmoji(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"A", "B", "C"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("\U0001F600"), table.String("\U0001F469\u200D\U0001F4BB"), table.String("e\u0301")},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_emoji", buf.Bytes())
+	testutil.AssertGolden(t, "common_emoji", goldenEmoji().renderTable(t))
 }
 
 func TestGolden_StreamEmoji(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"A", "B", "C"}),
-	)
-	if err := s.Render([]table.Value{table.String("\U0001F600"), table.String("\U0001F469\u200D\U0001F4BB"), table.String("e\u0301")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_emoji", buf.Bytes())
+	testutil.AssertGolden(t, "common_emoji", goldenEmoji().renderStream(t))
 }
 
 func TestGolden_TableEmptyHeaderLabel(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"", "B", ""}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("x"), table.String("y"), table.String("z")},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_empty_header_label", buf.Bytes())
+	testutil.AssertGolden(t, "common_empty_header_label", goldenEmptyHeaderLabel().renderTable(t))
 }
 
 func TestGolden_StreamEmptyHeaderLabel(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"", "B", ""}),
-	)
-	if err := s.Render([]table.Value{table.String("x"), table.String("y"), table.String("z")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_empty_header_label", buf.Bytes())
+	testutil.AssertGolden(t, "common_empty_header_label", goldenEmptyHeaderLabel().renderStream(t))
 }
 
 func TestGolden_TableEmptyVsNil(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"Kind", "Value"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("nil"), table.Any(nil)},
-		{table.String("empty"), table.String("")},
-		{table.String("space"), table.String(" ")},
-		{table.String("text"), table.String("hello")},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_empty_vs_nil", buf.Bytes())
+	testutil.AssertGolden(t, "common_empty_vs_nil", goldenEmptyVsNil().renderTable(t))
 }
 
 func TestGolden_StreamEmptyVsNil(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"Kind", "Value"}),
-	)
-	if err := s.Render([]table.Value{table.String("nil"), table.Any(nil)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("empty"), table.String("")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("space"), table.String(" ")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("text"), table.String("hello")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_empty_vs_nil", buf.Bytes())
+	testutil.AssertGolden(t, "common_empty_vs_nil", goldenEmptyVsNil().renderStream(t))
 }
 
 func TestGolden_TableFooter(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"Name", "Score"}),
-		WithFooter(func() [][]string {
-			return [][]string{{"Total", "300"}}
-		}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("alice"), table.Int(100)},
-		{table.String("bob"), table.Int(200)},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_footer", buf.Bytes())
+	testutil.AssertGolden(t, "common_footer", goldenFooter().renderTable(t))
 }
 
 func TestGolden_StreamFooter(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"Name", "Score"}),
-		WithFooter(func() [][]string {
-			return [][]string{{"Total", "300"}}
-		}),
-	)
-	if err := s.Render([]table.Value{table.String("alice"), table.Int(100)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("bob"), table.Int(200)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_footer", buf.Bytes())
+	testutil.AssertGolden(t, "common_footer", goldenFooter().renderStream(t))
 }
 
 func TestGolden_TableFooterDelimiter(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithFooter(func() [][]string {
-			return [][]string{{"t", "u"}}
-		}),
-		WithDelimiter(';'),
-		WithHeader([]string{"A", "B"}),
-	)
-	if err := tb.Render([][]table.Value{{table.String("x"), table.String("y")}}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_footer_delimiter", buf.Bytes())
+	testutil.AssertGolden(t, "common_footer_delimiter", goldenFooterDelimiter().renderTable(t))
 }
 
 func TestGolden_StreamFooterDelimiter(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithFooter(func() [][]string {
-			return [][]string{{"t", "u"}}
-		}),
-		WithDelimiter(';'),
-		WithHeader([]string{"A", "B"}),
-	)
-	for _, r := range [][]table.Value{{table.String("x"), table.String("y")}} {
-		if err := s.Render(r); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_footer_delimiter", buf.Bytes())
+	testutil.AssertGolden(t, "common_footer_delimiter", goldenFooterDelimiter().renderStream(t))
 }
 
 func TestGolden_TableFooterEmptyBody(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"A", "B"}),
-		WithFooter(func() [][]string {
-			return [][]string{{"x", "y"}}
-		}),
-	)
-	if err := tb.Render(nil); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_footer_empty_body", buf.Bytes())
+	testutil.AssertGolden(t, "common_footer_empty_body", goldenFooterEmptyBody().renderTable(t))
 }
 
 func TestGolden_StreamFooterEmptyBody(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"A", "B"}),
-		WithFooter(func() [][]string {
-			return [][]string{{"x", "y"}}
-		}),
-	)
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_footer_empty_body", buf.Bytes())
+	testutil.AssertGolden(t, "common_footer_empty_body", goldenFooterEmptyBody().renderStream(t))
 }
 
 func TestGolden_TableFooterNoHeader(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithFooter(func() [][]string {
-			return [][]string{{"Total", "300"}}
-		}),
-	)
-	if err := tb.Render(nil); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_footer_no_header", buf.Bytes())
+	testutil.AssertGolden(t, "common_footer_no_header", goldenFooterNoHeader().renderTable(t))
 }
 
 func TestGolden_StreamFooterNoHeader(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithFooter(func() [][]string {
-			return [][]string{{"Total", "300"}}
-		}),
-	)
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_footer_no_header", buf.Bytes())
+	testutil.AssertGolden(t, "common_footer_no_header", goldenFooterNoHeader().renderStream(t))
 }
 
 func TestGolden_TableFooterTransformer(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithFooter(func() [][]string {
-			return [][]string{{"t", "raw"}}
-		}),
-		WithTransformer(Columns(1), func(v table.Value) string {
-			if s, ok := v.AsAny().(string); ok && s == "raw" {
-				return "T"
-			}
-			return ""
-		}),
-		WithHeader([]string{"A", "B"}),
-	)
-	if err := tb.Render([][]table.Value{{table.String("x"), table.String("raw")}, {table.String("p"), table.String("q")}}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_footer_transformer", buf.Bytes())
+	testutil.AssertGolden(t, "common_footer_transformer", goldenFooterTransformer().renderTable(t))
 }
 
 func TestGolden_StreamFooterTransformer(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithFooter(func() [][]string {
-			return [][]string{{"t", "raw"}}
-		}),
-		WithTransformer(Columns(1), func(v table.Value) string {
-			if s, ok := v.AsAny().(string); ok && s == "raw" {
-				return "T"
-			}
-			return ""
-		}),
-		WithHeader([]string{"A", "B"}),
-	)
-	for _, r := range [][]table.Value{{table.String("x"), table.String("raw")}, {table.String("p"), table.String("q")}} {
-		if err := s.Render(r); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_footer_transformer", buf.Bytes())
+	testutil.AssertGolden(t, "common_footer_transformer", goldenFooterTransformer().renderStream(t))
 }
 
 func TestGolden_TableHeaderOnly(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"A", "B", "C"}),
-	)
-	if err := tb.Render(nil); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_header_only", buf.Bytes())
+	testutil.AssertGolden(t, "common_header_only", goldenHeaderOnly().renderTable(t))
 }
 
 func TestGolden_StreamHeaderOnly(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"A", "B", "C"}),
-	)
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_header_only", buf.Bytes())
+	testutil.AssertGolden(t, "common_header_only", goldenHeaderOnly().renderStream(t))
 }
 
 func TestGolden_TableHeaderWiderThanRows(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"A", "B", "C", "D", "E"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("x"), table.String("y")},
-		{table.String("p"), table.String("q")},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_header_wider_than_rows", buf.Bytes())
+	testutil.AssertGolden(t, "common_header_wider_than_rows", goldenHeaderWiderThanRows().renderTable(t))
 }
 
 func TestGolden_StreamHeaderWiderThanRows(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"A", "B", "C", "D", "E"}),
-	)
-	if err := s.Render([]table.Value{table.String("x"), table.String("y")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("p"), table.String("q")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_header_wider_than_rows", buf.Bytes())
+	testutil.AssertGolden(t, "common_header_wider_than_rows", goldenHeaderWiderThanRows().renderStream(t))
 }
 
 func TestGolden_TableInvalidUtf8(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"A", "B", "C"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("a\xffb"), table.String("\xfe"), table.String("ok")},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_invalid_utf8", buf.Bytes())
+	testutil.AssertGolden(t, "common_invalid_utf8", goldenInvalidUtf8().renderTable(t))
 }
 
 func TestGolden_StreamInvalidUtf8(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"A", "B", "C"}),
-	)
-	if err := s.Render([]table.Value{table.String("a\xffb"), table.String("\xfe"), table.String("ok")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_invalid_utf8", buf.Bytes())
+	testutil.AssertGolden(t, "common_invalid_utf8", goldenInvalidUtf8().renderStream(t))
 }
 
 func TestGolden_TableLongValue(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"A", "B"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("s"), table.Int(1)},
-		{table.Any(strings.Repeat("longvalue", 40)), table.Int(2)},
-		{table.String("t"), table.Int(3)},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_long_value", buf.Bytes())
+	testutil.AssertGolden(t, "common_long_value", goldenLongValue().renderTable(t))
 }
 
 func TestGolden_StreamLongValue(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"A", "B"}),
-	)
-	if err := s.Render([]table.Value{table.String("s"), table.Int(1)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.Any(strings.Repeat("longvalue", 40)), table.Int(2)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("t"), table.Int(3)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_long_value", buf.Bytes())
+	testutil.AssertGolden(t, "common_long_value", goldenLongValue().renderStream(t))
 }
 
 func TestGolden_TableNilInNumeric(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithPlaceholder(AllColumns(), "N/A"),
-		WithHeader([]string{"N", "V"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.Int(1), table.Int(100)},
-		{table.Int(2), table.Any(nil)},
-		{table.Int(3), table.Any(-5)},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_nil_in_numeric", buf.Bytes())
+	testutil.AssertGolden(t, "common_nil_in_numeric", goldenNilInNumeric().renderTable(t))
 }
 
 func TestGolden_StreamNilInNumeric(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithPlaceholder(AllColumns(), "N/A"),
-		WithHeader([]string{"N", "V"}),
-	)
-	if err := s.Render([]table.Value{table.Int(1), table.Int(100)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.Int(2), table.Any(nil)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.Int(3), table.Any(-5)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_nil_in_numeric", buf.Bytes())
+	testutil.AssertGolden(t, "common_nil_in_numeric", goldenNilInNumeric().renderStream(t))
 }
 
 func TestGolden_TableNoHeader(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf)
-	if err := tb.Render([][]table.Value{
-		{table.String("a"), table.Int(1)},
-		{table.String("b"), table.Int(2)},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_no_header", buf.Bytes())
+	testutil.AssertGolden(t, "common_no_header", goldenNoHeader().renderTable(t))
 }
 
 func TestGolden_StreamNoHeader(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf)
-	if err := s.Render([]table.Value{table.String("a"), table.Int(1)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("b"), table.Int(2)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_no_header", buf.Bytes())
+	testutil.AssertGolden(t, "common_no_header", goldenNoHeader().renderStream(t))
 }
 
 func TestGolden_TablePlaceholder(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithPlaceholder(AllColumns(), "N/A"),
-		WithHeader([]string{"A", "B"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("x"), table.String("")},
-		{table.Any(nil), table.String("y")},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_placeholder", buf.Bytes())
+	testutil.AssertGolden(t, "common_placeholder", goldenPlaceholder().renderTable(t))
 }
 
 func TestGolden_StreamPlaceholder(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithPlaceholder(AllColumns(), "N/A"),
-		WithHeader([]string{"A", "B"}),
-	)
-	if err := s.Render([]table.Value{table.String("x"), table.String("")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.Any(nil), table.String("y")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_placeholder", buf.Bytes())
+	testutil.AssertGolden(t, "common_placeholder", goldenPlaceholder().renderStream(t))
 }
 
 func TestGolden_TablePlaceholderTransformer(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithPlaceholder(AllColumns(), "-"),
-		WithTransformer(Columns(1), func(v table.Value) string {
-			if s, ok := v.AsAny().(string); ok && s == "raw" {
-				return "T"
-			}
-			return ""
-		}),
-		WithHeader([]string{"A", "B"}),
-	)
-	if err := tb.Render([][]table.Value{{table.String("x"), table.Any(nil)}, {table.String("p"), table.String("raw")}}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_placeholder_transformer", buf.Bytes())
+	testutil.AssertGolden(t, "common_placeholder_transformer", goldenPlaceholderTransformer().renderTable(t))
 }
 
 func TestGolden_StreamPlaceholderTransformer(t *testing.T) {
+	testutil.AssertGolden(t, "common_placeholder_transformer", goldenPlaceholderTransformer().renderStream(t))
+}
+
+func TestGolden_TablePointer(t *testing.T) {
+	testutil.AssertGolden(t, "common_pointer", goldenPointer().renderTable(t))
+}
+
+func TestGolden_StreamPointer(t *testing.T) {
+	testutil.AssertGolden(t, "common_pointer", goldenPointer().renderStream(t))
+}
+
+func TestGolden_TableQuoteComma(t *testing.T) {
+	testutil.AssertGolden(t, "common_quote_comma", goldenQuoteComma().renderTable(t))
+}
+
+func TestGolden_StreamQuoteComma(t *testing.T) {
+	testutil.AssertGolden(t, "common_quote_comma", goldenQuoteComma().renderStream(t))
+}
+
+func TestGolden_TableQuoteDoubleQuote(t *testing.T) {
+	testutil.AssertGolden(t, "common_quote_double_quote", goldenQuoteDoubleQuote().renderTable(t))
+}
+
+func TestGolden_StreamQuoteDoubleQuote(t *testing.T) {
+	testutil.AssertGolden(t, "common_quote_double_quote", goldenQuoteDoubleQuote().renderStream(t))
+}
+
+func TestGolden_TableQuoteMixed(t *testing.T) {
+	testutil.AssertGolden(t, "common_quote_mixed", goldenQuoteMixed().renderTable(t))
+}
+
+func TestGolden_StreamQuoteMixed(t *testing.T) {
+	testutil.AssertGolden(t, "common_quote_mixed", goldenQuoteMixed().renderStream(t))
+}
+
+func TestGolden_TableQuoteNewline(t *testing.T) {
+	testutil.AssertGolden(t, "common_quote_newline", goldenQuoteNewline().renderTable(t))
+}
+
+func TestGolden_StreamQuoteNewline(t *testing.T) {
+	testutil.AssertGolden(t, "common_quote_newline", goldenQuoteNewline().renderStream(t))
+}
+
+func TestGolden_TableRaggedRows(t *testing.T) {
+	testutil.AssertGolden(t, "common_ragged_rows", goldenRaggedRows().renderTable(t))
+}
+
+func TestGolden_StreamRaggedRows(t *testing.T) {
+	testutil.AssertGolden(t, "common_ragged_rows", goldenRaggedRows().renderStream(t))
+}
+
+func TestGolden_TableSingleCell(t *testing.T) {
+	testutil.AssertGolden(t, "common_single_cell", goldenSingleCell().renderTable(t))
+}
+
+func TestGolden_StreamSingleCell(t *testing.T) {
+	testutil.AssertGolden(t, "common_single_cell", goldenSingleCell().renderStream(t))
+}
+
+func TestGolden_TableSlice(t *testing.T) {
+	testutil.AssertGolden(t, "common_slice", goldenSlice().renderTable(t))
+}
+
+func TestGolden_StreamSlice(t *testing.T) {
+	testutil.AssertGolden(t, "common_slice", goldenSlice().renderStream(t))
+}
+
+func TestGolden_TableSpecialChars(t *testing.T) {
+	testutil.AssertGolden(t, "common_special_chars", goldenSpecialChars().renderTable(t))
+}
+
+func TestGolden_StreamSpecialChars(t *testing.T) {
+	testutil.AssertGolden(t, "common_special_chars", goldenSpecialChars().renderStream(t))
+}
+
+func TestGolden_TableStringerError(t *testing.T) {
+	testutil.AssertGolden(t, "common_stringer_error", goldenStringerError().renderTable(t))
+}
+
+func TestGolden_StreamStringerError(t *testing.T) {
+	testutil.AssertGolden(t, "common_stringer_error", goldenStringerError().renderStream(t))
+}
+
+func TestGolden_TableTransformer(t *testing.T) {
+	testutil.AssertGolden(t, "common_transformer", goldenTransformer().renderTable(t))
+}
+
+func TestGolden_StreamTransformer(t *testing.T) {
+	testutil.AssertGolden(t, "common_transformer", goldenTransformer().renderStream(t))
+}
+
+func TestGolden_TableTypeFloat(t *testing.T) {
+	testutil.AssertGolden(t, "common_type_float", goldenTypeFloat().renderTable(t))
+}
+
+func TestGolden_StreamTypeFloat(t *testing.T) {
+	testutil.AssertGolden(t, "common_type_float", goldenTypeFloat().renderStream(t))
+}
+
+func TestGolden_TableTypeIndirect(t *testing.T) {
+	testutil.AssertGolden(t, "common_type_indirect", goldenTypeIndirect().renderTable(t))
+}
+
+func TestGolden_StreamTypeIndirect(t *testing.T) {
+	testutil.AssertGolden(t, "common_type_indirect", goldenTypeIndirect().renderStream(t))
+}
+
+func TestGolden_TableTypeNamed(t *testing.T) {
+	testutil.AssertGolden(t, "common_type_named", goldenTypeNamed().renderTable(t))
+}
+
+func TestGolden_StreamTypeNamed(t *testing.T) {
+	testutil.AssertGolden(t, "common_type_named", goldenTypeNamed().renderStream(t))
+}
+
+func TestGolden_TableTypedNil(t *testing.T) {
+	testutil.AssertGolden(t, "common_typed_nil", goldenTypedNil().renderTable(t))
+}
+
+func TestGolden_StreamTypedNil(t *testing.T) {
+	testutil.AssertGolden(t, "common_typed_nil", goldenTypedNil().renderStream(t))
+}
+
+func TestGolden_TableValueEqualsPlaceholder(t *testing.T) {
+	testutil.AssertGolden(t, "common_value_equals_placeholder", goldenValueEqualsPlaceholder().renderTable(t))
+}
+
+func TestGolden_StreamValueEqualsPlaceholder(t *testing.T) {
+	testutil.AssertGolden(t, "common_value_equals_placeholder", goldenValueEqualsPlaceholder().renderStream(t))
+}
+
+func TestGolden_TableWideNumber(t *testing.T) {
+	testutil.AssertGolden(t, "common_wide_number", goldenWideNumber().renderTable(t))
+}
+
+func TestGolden_StreamWideNumber(t *testing.T) {
+	testutil.AssertGolden(t, "common_wide_number", goldenWideNumber().renderStream(t))
+}
+
+func TestGolden_TableZeroWidth(t *testing.T) {
+	testutil.AssertGolden(t, "common_zero_width", goldenZeroWidth().renderTable(t))
+}
+
+func TestGolden_StreamZeroWidth(t *testing.T) {
+	testutil.AssertGolden(t, "common_zero_width", goldenZeroWidth().renderStream(t))
+}
+
+func TestGolden_StreamCSV(t *testing.T) {
+	input := renderInput{
+		opts: []Option{
+			WithDelimiter(','),
+			WithHeader([]string{"Name", "Score"}),
+		},
+		rows: [][]table.Value{
+			{table.String("alice"), table.Int(100)},
+			{table.String("bob"), table.Int(200)},
+		},
+	}
+	testutil.AssertGolden(t, "stream_csv", input.renderStream(t))
+}
+
+func TestGolden_StreamQuote(t *testing.T) {
+	input := renderInput{
+		opts: []Option{
+			WithDelimiter(','),
+			WithHeader([]string{"Key", "Value"}),
+		},
+		rows: [][]table.Value{
+			{table.String("comma"), table.String("a, b")},
+			{table.String("newline"), table.String("a\nb")},
+			{table.String("quote"), table.String(`say "hi"`)},
+			{table.String("plain"), table.String("ok")},
+		},
+	}
+	testutil.AssertGolden(t, "stream_quote", input.renderStream(t))
+}
+
+func TestGolden_StreamQuoteCRLF(t *testing.T) {
+	input := renderInput{
+		opts: []Option{
+			WithHeader([]string{"Key", "Value"}),
+		},
+		rows: [][]table.Value{
+			{table.String("crlf"), table.String("a\r\nb")},
+			{table.String("cr"), table.String("a\rb")},
+		},
+	}
+	testutil.AssertGolden(t, "stream_quote_crlf", input.renderStream(t))
+}
+
+func TestGolden_StreamQuoteTab(t *testing.T) {
+	input := renderInput{
+		opts: []Option{
+			WithHeader([]string{"Key", "Value"}),
+		},
+		rows: [][]table.Value{
+			{table.String("tab-value"), table.String("a\tb")},
+			{table.String("plain"), table.String("ok")},
+		},
+	}
+	testutil.AssertGolden(t, "stream_quote_tab", input.renderStream(t))
+}
+
+func TestGolden_StreamSingleRow(t *testing.T) {
+	input := renderInput{
+		opts: []Option{
+			WithHeader([]string{"Name", "Value"}),
+		},
+		rows: [][]table.Value{
+			{table.String("foo"), table.Int(1)},
+		},
+	}
+	testutil.AssertGolden(t, "stream_single_row", input.renderStream(t))
+}
+
+func TestGolden_StreamTypeInteger(t *testing.T) {
+	input := renderInput{
+		opts: []Option{
+			WithHeader([]string{
+				"i", "i8", "i16", "i32", "i64",
+				"u", "u8", "u16", "u32", "u64",
+			}),
+		},
+		rows: [][]table.Value{
+			{table.Int(int(-1)), table.Int8(int8(-2)), table.Int16(int16(-3)), table.Int32(int32(-4)), table.Int64(int64(-5)),
+				table.Uint(uint(1)), table.Uint8(uint8(2)), table.Uint16(uint16(3)), table.Uint32(uint32(4)), table.Uint64(uint64(5))},
+		},
+	}
+	testutil.AssertGolden(t, "common_type_integer", input.renderStream(t))
+}
+
+func TestGolden_StreamTypeMixed(t *testing.T) {
+	input := renderInput{
+		opts: []Option{
+			WithHeader([]string{"Label", "Value"}),
+		},
+		rows: [][]table.Value{
+			{table.String("text"), table.String("hello")},
+			{table.String("number"), table.Int(42)},
+			{table.String("nil"), table.Any(nil)},
+			{table.String("neg"), table.Any(-7)},
+		},
+	}
+	testutil.AssertGolden(t, "stream_type_mixed", input.renderStream(t))
+}
+
+func TestGolden_TableCSV(t *testing.T) {
+	input := renderInput{
+		opts: []Option{
+			WithDelimiter(','),
+			WithHeader([]string{"Name", "Score", "Note"}),
+		},
+		rows: [][]table.Value{
+			{table.String("alice"), table.Int(100), table.String("good")},
+			{table.String("bob"), table.Int(200), table.String("needs work")},
+			{table.String("carol"), table.Int(300), table.String("excellent")},
+		},
+	}
+	testutil.AssertGolden(t, "table_csv", input.renderTable(t))
+}
+
+func TestGolden_TableNoHeaderRagged(t *testing.T) {
+	input := renderInput{
+		rows: [][]table.Value{
+			{table.String("a"), table.Int(1)},
+			{table.String("b")},
+		},
+	}
+	testutil.AssertGolden(t, "table_no_header_ragged", input.renderTable(t))
+}
+
+func TestGolden_TableQuoteCRLF(t *testing.T) {
+	input := renderInput{
+		opts: []Option{
+			WithHeader([]string{"Key", "Value"}),
+		},
+		rows: [][]table.Value{
+			{table.String("crlf"), table.String("line1\r\nline2")},
+			{table.String("cr-only"), table.String("a\rb")},
+			{table.String("lf-only"), table.String("a\nb")},
+		},
+	}
+	testutil.AssertGolden(t, "table_quote_crlf", input.renderTable(t))
+}
+
+func TestGolden_TableQuoteTab(t *testing.T) {
+	input := renderInput{
+		opts: []Option{
+			WithHeader([]string{"Key", "Value"}),
+		},
+		rows: [][]table.Value{
+			{table.String("embedded-tab"), table.String("a\tb")},
+			{table.String("no-tab"), table.String("plain")},
+		},
+	}
+	testutil.AssertGolden(t, "table_quote_tab", input.renderTable(t))
+}
+
+func TestGolden_TableTypeInteger(t *testing.T) {
+	input := renderInput{
+		opts: []Option{
+			WithHeader([]string{
+				"i", "i8", "i16", "i32", "i64",
+				"u", "u8", "u16", "u32", "u64",
+			}),
+		},
+		rows: [][]table.Value{
+			{table.Int(int(-1)), table.Int8(int8(-2)), table.Int16(int16(-3)), table.Int32(int32(-4)), table.Int64(int64(-5)),
+				table.Uint(uint(1)), table.Uint8(uint8(2)), table.Uint16(uint16(3)), table.Uint32(uint32(4)), table.Uint64(uint64(5))},
+		},
+	}
+	testutil.AssertGolden(t, "common_type_integer", input.renderTable(t))
+}
+
+func TestGolden_TableTypeMixed(t *testing.T) {
+	input := renderInput{
+		opts: []Option{
+			WithHeader([]string{"Label", "Value"}),
+		},
+		rows: [][]table.Value{
+			{table.String("text"), table.String("hello")},
+			{table.String("number"), table.Int(42)},
+			{table.String("big-num"), table.Int(100000)},
+			{table.String("empty"), table.Any(nil)},
+			{table.String("neg"), table.Any(-7)},
+		},
+	}
+	testutil.AssertGolden(t, "table_type_mixed", input.renderTable(t))
+}
+
+type renderInput struct {
+	opts []Option
+	rows [][]table.Value
+}
+
+func (o renderInput) renderTable(t *testing.T) []byte {
+	t.Helper()
 	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithPlaceholder(AllColumns(), "-"),
-		WithTransformer(Columns(1), func(v table.Value) string {
-			if s, ok := v.AsAny().(string); ok && s == "raw" {
-				return "T"
-			}
-			return ""
-		}),
-		WithHeader([]string{"A", "B"}),
-	)
-	for _, r := range [][]table.Value{{table.String("x"), table.Any(nil)}, {table.String("p"), table.String("raw")}} {
-		if err := s.Render(r); err != nil {
-			t.Fatal(err)
+	tb := NewTable(&buf, o.opts...)
+	if err := tb.Render(o.rows); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+func (o renderInput) renderStream(t *testing.T) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	s := NewStream(&buf, o.opts...)
+	for i, row := range o.rows {
+		if err := s.Render(row); err != nil {
+			t.Fatalf("row %d: %v", i, err)
 		}
 	}
 	if err := s.Close(); err != nil {
 		t.Fatal(err)
 	}
-	testutil.AssertGolden(t, "common_placeholder_transformer", buf.Bytes())
+	return buf.Bytes()
 }
 
-func TestGolden_TablePointer(t *testing.T) {
-	var buf bytes.Buffer
-	s := testutil.Stringer{Value: "y"}
-	str := "alive"
-	tb := NewTable(&buf,
-		WithHeader([]string{"a", "b"}),
-	)
-	if err := tb.Render([][]table.Value{{table.Any(&str), table.Any(&s)}}); err != nil {
-		t.Fatal(err)
+func goldenAllPlaceholder() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"A", "B", "C"}),
+		},
+		rows: [][]table.Value{
+			{table.Any(nil), table.Any(nil), table.Any(nil)},
+			{table.Any(nil), table.Any(nil), table.Any(nil)},
+		},
 	}
-	testutil.AssertGolden(t, "common_pointer", buf.Bytes())
 }
 
-func TestGolden_StreamPointer(t *testing.T) {
-	var buf bytes.Buffer
-	st := testutil.Stringer{Value: "y"}
-	str := "alive"
-	s := NewStream(&buf,
-		WithHeader([]string{"a", "b"}),
-	)
-	if err := s.Render([]table.Value{table.Any(&str), table.Any(&st)}); err != nil {
-		t.Fatal(err)
+func goldenBandBlank() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"Name", "A", "B", "Total"}),
+			WithFooter(func() [][]string {
+				return [][]string{{"Total", ""}}
+			}),
+			WithPlaceholder(AllColumns(), "-"),
+		},
+		rows: [][]table.Value{
+			{table.String("x"), table.Int(1), table.Int(2), table.Int(3)},
+			{table.String("y"), table.Any(nil), table.Int(5)},
+		},
 	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_pointer", buf.Bytes())
 }
 
-func TestGolden_TableQuoteComma(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithDelimiter(','),
-		WithHeader([]string{"Name", "Note"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("alice"), table.String("hello, world")},
-		{table.String("bob"), table.String("no comma")},
-	}); err != nil {
-		t.Fatal(err)
+func goldenBasic() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"Name", "Value"}),
+		},
+		rows: [][]table.Value{
+			{table.String("foo"), table.Int(1)},
+			{table.String("bar"), table.Int(2)},
+		},
 	}
-	testutil.AssertGolden(t, "common_quote_comma", buf.Bytes())
 }
 
-func TestGolden_StreamQuoteComma(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithDelimiter(','),
-		WithHeader([]string{"Name", "Note"}),
-	)
-	if err := s.Render([]table.Value{table.String("alice"), table.String("hello, world")}); err != nil {
-		t.Fatal(err)
+func goldenCJK() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"日本語", "ASCII"}),
+		},
+		rows: [][]table.Value{
+			{table.String("あいう"), table.String("abc")},
+			{table.String("日本"), table.String("longer-text")},
+			{table.String("テスト"), table.String("x")},
+		},
 	}
-	if err := s.Render([]table.Value{table.String("bob"), table.String("no comma")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_quote_comma", buf.Bytes())
 }
 
-func TestGolden_TableQuoteDoubleQuote(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"Name", "Note"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("alice"), table.String(`say "hello"`)},
-		{table.String("bob"), table.String("no quote")},
-	}); err != nil {
-		t.Fatal(err)
+func goldenCRLFQuote() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithCRLF(),
+			WithHeader([]string{"Key", "Value"}),
+		},
+		rows: [][]table.Value{
+			{table.String("crlf"), table.String("a\r\nb")},
+			{table.String("cr"), table.String("a\rb")},
+		},
 	}
-	testutil.AssertGolden(t, "common_quote_double_quote", buf.Bytes())
 }
 
-func TestGolden_StreamQuoteDoubleQuote(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"Name", "Note"}),
-	)
-	if err := s.Render([]table.Value{table.String("alice"), table.String(`say "hello"`)}); err != nil {
-		t.Fatal(err)
+func goldenControlChars() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"A", "B", "C"}),
+		},
+		rows: [][]table.Value{
+			{table.String("a\tb"), table.String("c\vd"), table.String("e\x00f")},
+		},
 	}
-	if err := s.Render([]table.Value{table.String("bob"), table.String("no quote")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_quote_double_quote", buf.Bytes())
 }
 
-func TestGolden_TableQuoteMixed(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithDelimiter(','),
-		WithHeader([]string{"Name", "Note"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("alice"), table.String("has, comma\nand newline")},
-		{table.String("bob"), table.String(`"quoted"`)},
-		{table.String("carol"), table.String("plain")},
-		{table.String("dave"), table.String(" leading")},
-		{table.String("erin"), table.String(`\.`)},
-	}); err != nil {
-		t.Fatal(err)
+func goldenDelimiterPlaceholder() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithDelimiter(';'),
+			WithPlaceholder(AllColumns(), "-"),
+			WithHeader([]string{"A", "B"}),
+		},
+		rows: [][]table.Value{
+			{table.String("x"), table.Any(nil)},
+			{table.Any(nil), table.String("q")},
+		},
 	}
-	testutil.AssertGolden(t, "common_quote_mixed", buf.Bytes())
 }
 
-func TestGolden_StreamQuoteMixed(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithDelimiter(','),
-		WithHeader([]string{"Name", "Note"}),
-	)
-	if err := s.Render([]table.Value{table.String("alice"), table.String("has, comma\nand newline")}); err != nil {
-		t.Fatal(err)
+func goldenDelimiterTransformer() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithDelimiter(';'),
+			WithTransformer(Columns(1), func(table.Value) string {
+				return `a;b"c`
+			}),
+			WithHeader([]string{"A", "B"}),
+		},
+		rows: [][]table.Value{
+			{table.String("x"), table.String("y")},
+			{table.String("p"), table.String("q")},
+		},
 	}
-	if err := s.Render([]table.Value{table.String("bob"), table.String(`"quoted"`)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("carol"), table.String("plain")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("dave"), table.String(" leading")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("erin"), table.String(`\.`)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_quote_mixed", buf.Bytes())
 }
 
-func TestGolden_TableQuoteNewline(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"Name", "Note"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("alice"), table.String("line1\nline2")},
-		{table.String("bob"), table.String("single")},
-	}); err != nil {
-		t.Fatal(err)
+func goldenDelimiterUnicode() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithDelimiter('・'),
+			WithHeader([]string{"A", "B"}),
+		},
+		rows: [][]table.Value{
+			{table.String("alpha"), table.String("x・y")},
+			{table.String("beta"), table.String("a,b")},
+		},
 	}
-	testutil.AssertGolden(t, "common_quote_newline", buf.Bytes())
 }
 
-func TestGolden_StreamQuoteNewline(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"Name", "Note"}),
-	)
-	if err := s.Render([]table.Value{table.String("alice"), table.String("line1\nline2")}); err != nil {
-		t.Fatal(err)
+func goldenEmoji() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"A", "B", "C"}),
+		},
+		rows: [][]table.Value{
+			{table.String("\U0001F600"), table.String("\U0001F469\u200D\U0001F4BB"), table.String("e\u0301")},
+		},
 	}
-	if err := s.Render([]table.Value{table.String("bob"), table.String("single")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_quote_newline", buf.Bytes())
 }
 
-func TestGolden_TableRaggedRows(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"A", "B", "C"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("x")},
-		{table.String("p"), table.String("q"), table.String("r")},
-		{},
-	}); err != nil {
-		t.Fatal(err)
+func goldenEmptyHeaderLabel() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"", "B", ""}),
+		},
+		rows: [][]table.Value{
+			{table.String("x"), table.String("y"), table.String("z")},
+		},
 	}
-	testutil.AssertGolden(t, "common_ragged_rows", buf.Bytes())
 }
 
-func TestGolden_StreamRaggedRows(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"A", "B", "C"}),
-	)
-	if err := s.Render([]table.Value{table.String("x")}); err != nil {
-		t.Fatal(err)
+func goldenEmptyVsNil() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"Kind", "Value"}),
+		},
+		rows: [][]table.Value{
+			{table.String("nil"), table.Any(nil)},
+			{table.String("empty"), table.String("")},
+			{table.String("space"), table.String(" ")},
+			{table.String("text"), table.String("hello")},
+		},
 	}
-	if err := s.Render([]table.Value{table.String("p"), table.String("q"), table.String("r")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_ragged_rows", buf.Bytes())
 }
 
-func TestGolden_TableSingleCell(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"only"}),
-	)
-	if err := tb.Render([][]table.Value{{table.String("v")}}); err != nil {
-		t.Fatal(err)
+func goldenFooter() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"Name", "Score"}),
+			WithFooter(func() [][]string {
+				return [][]string{{"Total", "300"}}
+			}),
+		},
+		rows: [][]table.Value{
+			{table.String("alice"), table.Int(100)},
+			{table.String("bob"), table.Int(200)},
+		},
 	}
-	testutil.AssertGolden(t, "common_single_cell", buf.Bytes())
 }
 
-func TestGolden_StreamSingleCell(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"only"}),
-	)
-	if err := s.Render([]table.Value{table.String("v")}); err != nil {
-		t.Fatal(err)
+func goldenFooterDelimiter() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithFooter(func() [][]string {
+				return [][]string{{"t", "u"}}
+			}),
+			WithDelimiter(';'),
+			WithHeader([]string{"A", "B"}),
+		},
+		rows: [][]table.Value{
+			{table.String("x"), table.String("y")},
+		},
 	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_single_cell", buf.Bytes())
 }
 
-func TestGolden_TableSlice(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"Type", "Value"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("[]int"), table.Any([]int{1, 2, 3})},
-		{table.String("[]string"), table.Any([]string{"a", "b"})},
-		{table.String("[]bool"), table.Any([]bool{true, false})},
-	}); err != nil {
-		t.Fatal(err)
+func goldenFooterEmptyBody() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"A", "B"}),
+			WithFooter(func() [][]string {
+				return [][]string{{"x", "y"}}
+			}),
+		},
 	}
-	testutil.AssertGolden(t, "common_slice", buf.Bytes())
 }
 
-func TestGolden_StreamSlice(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"Type", "Value"}),
-	)
-	if err := s.Render([]table.Value{table.String("[]int"), table.Any([]int{1, 2, 3})}); err != nil {
-		t.Fatal(err)
+func goldenFooterNoHeader() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithFooter(func() [][]string {
+				return [][]string{{"Total", "300"}}
+			}),
+		},
 	}
-	if err := s.Render([]table.Value{table.String("[]string"), table.Any([]string{"a", "b"})}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("[]bool"), table.Any([]bool{true, false})}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_slice", buf.Bytes())
 }
 
-func TestGolden_TableSpecialChars(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"Char", "Value"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("less-than"), table.String("<")},
-		{table.String("greater-than"), table.String(">")},
-		{table.String("double-quote"), table.String("\"")},
-		{table.String("single-quote"), table.String("'")},
-		{table.String("ampersand"), table.String("&")},
-		{table.String("space"), table.String(" ")},
-		{table.String("asterisk"), table.String("*")},
-		{table.String("backslash"), table.String("\\")},
-		{table.String("underscore"), table.String("_")},
-		{table.String("pipe"), table.String("|")},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_special_chars", buf.Bytes())
-}
-
-func TestGolden_StreamSpecialChars(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"Char", "Value"}),
-	)
-	if err := s.Render([]table.Value{table.String("less-than"), table.String("<")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("greater-than"), table.String(">")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("double-quote"), table.String("\"")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("single-quote"), table.String("'")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("ampersand"), table.String("&")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("space"), table.String(" ")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("asterisk"), table.String("*")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("backslash"), table.String("\\")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("underscore"), table.String("_")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("pipe"), table.String("|")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_special_chars", buf.Bytes())
-}
-
-func TestGolden_TableStringerError(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"Stringer", "Error"}),
-	)
-	if err := tb.Render([][]table.Value{{table.Any(testutil.Stringer{Value: "x"}), table.Any(testutil.Error{Value: "boom"})}}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_stringer_error", buf.Bytes())
-}
-
-func TestGolden_StreamStringerError(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"Stringer", "Error"}),
-	)
-	if err := s.Render([]table.Value{table.Any(testutil.Stringer{Value: "x"}), table.Any(testutil.Error{Value: "boom"})}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_stringer_error", buf.Bytes())
-}
-
-func TestGolden_TableTransformer(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithTransformer(Columns(1), func(v table.Value) string {
-			n, ok := v.AsAny().(int)
-			if !ok {
+func goldenFooterTransformer() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithFooter(func() [][]string {
+				return [][]string{{"t", "raw"}}
+			}),
+			WithTransformer(Columns(1), func(v table.Value) string {
+				if s, ok := v.AsAny().(string); ok && s == "raw" {
+					return "T"
+				}
 				return ""
-			}
-			if n >= 100 {
-				return "high"
-			}
-			return ""
-		}),
-		WithHeader([]string{"Name", "Score"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("alice"), table.Int(100)},
-		{table.String("bob"), table.Int(99)},
-	}); err != nil {
-		t.Fatal(err)
+			}),
+			WithHeader([]string{"A", "B"}),
+		},
+		rows: [][]table.Value{
+			{table.String("x"), table.String("raw")},
+			{table.String("p"), table.String("q")},
+		},
 	}
-	testutil.AssertGolden(t, "common_transformer", buf.Bytes())
 }
 
-func TestGolden_StreamTransformer(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithTransformer(Columns(1), func(v table.Value) string {
-			n, ok := v.AsAny().(int)
-			if !ok {
+func goldenHeaderOnly() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"A", "B", "C"}),
+		},
+	}
+}
+
+func goldenHeaderWiderThanRows() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"A", "B", "C", "D", "E"}),
+		},
+		rows: [][]table.Value{
+			{table.String("x"), table.String("y")},
+			{table.String("p"), table.String("q")},
+		},
+	}
+}
+
+func goldenInvalidUtf8() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"A", "B", "C"}),
+		},
+		rows: [][]table.Value{
+			{table.String("a\xffb"), table.String("\xfe"), table.String("ok")},
+		},
+	}
+}
+
+func goldenLongValue() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"A", "B"}),
+		},
+		rows: [][]table.Value{
+			{table.String("s"), table.Int(1)},
+			{table.Any(strings.Repeat("longvalue", 40)), table.Int(2)},
+			{table.String("t"), table.Int(3)},
+		},
+	}
+}
+
+func goldenNilInNumeric() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithPlaceholder(AllColumns(), "N/A"),
+			WithHeader([]string{"N", "V"}),
+		},
+		rows: [][]table.Value{
+			{table.Int(1), table.Int(100)},
+			{table.Int(2), table.Any(nil)},
+			{table.Int(3), table.Any(-5)},
+		},
+	}
+}
+
+func goldenNoHeader() renderInput {
+	return renderInput{
+		rows: [][]table.Value{
+			{table.String("a"), table.Int(1)},
+			{table.String("b"), table.Int(2)},
+		},
+	}
+}
+
+func goldenPlaceholder() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithPlaceholder(AllColumns(), "N/A"),
+			WithHeader([]string{"A", "B"}),
+		},
+		rows: [][]table.Value{
+			{table.String("x"), table.String("")},
+			{table.Any(nil), table.String("y")},
+		},
+	}
+}
+
+func goldenPlaceholderTransformer() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithPlaceholder(AllColumns(), "-"),
+			WithTransformer(Columns(1), func(v table.Value) string {
+				if s, ok := v.AsAny().(string); ok && s == "raw" {
+					return "T"
+				}
 				return ""
-			}
-			if n >= 100 {
-				return "high"
-			}
-			return ""
-		}),
-		WithHeader([]string{"Name", "Score"}),
-	)
-	if err := s.Render([]table.Value{table.String("alice"), table.Int(100)}); err != nil {
-		t.Fatal(err)
+			}),
+			WithHeader([]string{"A", "B"}),
+		},
+		rows: [][]table.Value{
+			{table.String("x"), table.Any(nil)},
+			{table.String("p"), table.String("raw")},
+		},
 	}
-	if err := s.Render([]table.Value{table.String("bob"), table.Int(99)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_transformer", buf.Bytes())
 }
 
-func TestGolden_TableTypeFloat(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"f32", "f64"}),
-	)
-	if err := tb.Render([][]table.Value{{table.Float32(float32(3.14)), table.Float64(float64(2.71828))}}); err != nil {
-		t.Fatal(err)
+func goldenPointer() renderInput {
+	stringer := testutil.Stringer{
+		Value: "y",
 	}
-	testutil.AssertGolden(t, "common_type_float", buf.Bytes())
+	str := "alive"
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"a", "b"}),
+		},
+		rows: [][]table.Value{
+			{table.Any(&str), table.Any(&stringer)},
+		},
+	}
 }
 
-func TestGolden_StreamTypeFloat(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"f32", "f64"}),
-	)
-	if err := s.Render([]table.Value{table.Float32(float32(3.14)), table.Float64(float64(2.71828))}); err != nil {
-		t.Fatal(err)
+func goldenQuoteComma() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithDelimiter(','),
+			WithHeader([]string{"Name", "Note"}),
+		},
+		rows: [][]table.Value{
+			{table.String("alice"), table.String("hello, world")},
+			{table.String("bob"), table.String("no comma")},
+		},
 	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_type_float", buf.Bytes())
 }
 
-func TestGolden_TableTypeIndirect(t *testing.T) {
-	var buf bytes.Buffer
-	stringer := &testutil.PtrStringer{Value: "from Stringer"}
-	err := &testutil.PtrError{Value: "from error"}
-	tb := NewTable(&buf,
-		WithHeader([]string{"Stringer", "Error"}),
-	)
-	if err := tb.Render([][]table.Value{{table.Any(&stringer), table.Any(&err)}}); err != nil {
-		t.Fatal(err)
+func goldenQuoteDoubleQuote() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"Name", "Note"}),
+		},
+		rows: [][]table.Value{
+			{table.String("alice"), table.String(`say "hello"`)},
+			{table.String("bob"), table.String("no quote")},
+		},
 	}
-	testutil.AssertGolden(t, "common_type_indirect", buf.Bytes())
 }
 
-func TestGolden_StreamTypeIndirect(t *testing.T) {
-	var buf bytes.Buffer
-	stringer := &testutil.PtrStringer{Value: "from Stringer"}
-	err := &testutil.PtrError{Value: "from error"}
-	s := NewStream(&buf,
-		WithHeader([]string{"Stringer", "Error"}),
-	)
-	if err := s.Render([]table.Value{table.Any(&stringer), table.Any(&err)}); err != nil {
-		t.Fatal(err)
+func goldenQuoteMixed() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithDelimiter(','),
+			WithHeader([]string{"Name", "Note"}),
+		},
+		rows: [][]table.Value{
+			{table.String("alice"), table.String("has, comma\nand newline")},
+			{table.String("bob"), table.String(`"quoted"`)},
+			{table.String("carol"), table.String("plain")},
+			{table.String("dave"), table.String(" leading")},
+			{table.String("erin"), table.String(`\.`)},
+		},
 	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_type_indirect", buf.Bytes())
 }
 
-func TestGolden_TableTypeInteger(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{
-			"i", "i8", "i16", "i32", "i64",
-			"u", "u8", "u16", "u32", "u64",
-		}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.Int(int(-1)), table.Int8(int8(-2)), table.Int16(int16(-3)), table.Int32(int32(-4)), table.Int64(int64(-5)),
-			table.Uint(uint(1)), table.Uint8(uint8(2)), table.Uint16(uint16(3)), table.Uint32(uint32(4)), table.Uint64(uint64(5))},
-	}); err != nil {
-		t.Fatal(err)
+func goldenQuoteNewline() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"Name", "Note"}),
+		},
+		rows: [][]table.Value{
+			{table.String("alice"), table.String("line1\nline2")},
+			{table.String("bob"), table.String("single")},
+		},
 	}
-	testutil.AssertGolden(t, "common_type_integer", buf.Bytes())
 }
 
-func TestGolden_StreamTypeInteger(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{
-			"i", "i8", "i16", "i32", "i64",
-			"u", "u8", "u16", "u32", "u64",
-		}),
-	)
-	if err := s.Render([]table.Value{table.Int(int(-1)), table.Int8(int8(-2)), table.Int16(int16(-3)), table.Int32(int32(-4)), table.Int64(int64(-5)),
-		table.Uint(uint(1)), table.Uint8(uint8(2)), table.Uint16(uint16(3)), table.Uint32(uint32(4)), table.Uint64(uint64(5))}); err != nil {
-		t.Fatal(err)
+func goldenRaggedRows() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"A", "B", "C"}),
+		},
+		rows: [][]table.Value{
+			{table.String("x")},
+			{table.String("p"), table.String("q"), table.String("r")},
+			{},
+		},
 	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_type_integer", buf.Bytes())
 }
 
-func TestGolden_TableTypeNamed(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"bool", "uint", "float32", "float64", "uintptr", "complex"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.Any(flag(true)), table.Any(size(7)), table.Any(ratio(1.5)), table.Any(amount(2.25)), table.Uintptr(uintptr(42)), table.Any(complex(1, 2))},
-	}); err != nil {
-		t.Fatal(err)
+func goldenSingleCell() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"only"}),
+		},
+		rows: [][]table.Value{
+			{table.String("v")},
+		},
 	}
-	testutil.AssertGolden(t, "common_type_named", buf.Bytes())
 }
 
-func TestGolden_StreamTypeNamed(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"bool", "uint", "float32", "float64", "uintptr", "complex"}),
-	)
-	if err := s.Render([]table.Value{table.Any(flag(true)), table.Any(size(7)), table.Any(ratio(1.5)), table.Any(amount(2.25)), table.Uintptr(uintptr(42)), table.Any(complex(1, 2))}); err != nil {
-		t.Fatal(err)
+func goldenSlice() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"Type", "Value"}),
+		},
+		rows: [][]table.Value{
+			{table.String("[]int"), table.Any([]int{1, 2, 3})},
+			{table.String("[]string"), table.Any([]string{"a", "b"})},
+			{table.String("[]bool"), table.Any([]bool{true, false})},
+		},
 	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_type_named", buf.Bytes())
 }
 
-func TestGolden_TableTypedNil(t *testing.T) {
-	var buf bytes.Buffer
+func goldenSpecialChars() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"Char", "Value"}),
+		},
+		rows: [][]table.Value{
+			{table.String("less-than"), table.String("<")},
+			{table.String("greater-than"), table.String(">")},
+			{table.String("double-quote"), table.String("\"")},
+			{table.String("single-quote"), table.String("'")},
+			{table.String("ampersand"), table.String("&")},
+			{table.String("space"), table.String(" ")},
+			{table.String("asterisk"), table.String("*")},
+			{table.String("backslash"), table.String("\\")},
+			{table.String("underscore"), table.String("_")},
+			{table.String("pipe"), table.String("|")},
+		},
+	}
+}
+
+func goldenStringerError() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"Stringer", "Error"}),
+		},
+		rows: [][]table.Value{
+			{table.Any(testutil.Stringer{
+				Value: "x",
+			}), table.Any(testutil.Error{
+				Value: "boom",
+			})},
+		},
+	}
+}
+
+func goldenTransformer() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithTransformer(Columns(1), func(v table.Value) string {
+				n, ok := v.AsAny().(int)
+				if !ok {
+					return ""
+				}
+				if n >= 100 {
+					return "high"
+				}
+				return ""
+			}),
+			WithHeader([]string{"Name", "Score"}),
+		},
+		rows: [][]table.Value{
+			{table.String("alice"), table.Int(100)},
+			{table.String("bob"), table.Int(99)},
+		},
+	}
+}
+
+func goldenTypeFloat() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"f32", "f64"}),
+		},
+		rows: [][]table.Value{
+			{table.Float32(float32(3.14)), table.Float64(float64(2.71828))},
+		},
+	}
+}
+
+func goldenTypeIndirect() renderInput {
+	stringer := &testutil.PtrStringer{
+		Value: "from Stringer",
+	}
+	err := &testutil.PtrError{
+		Value: "from error",
+	}
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"Stringer", "Error"}),
+		},
+		rows: [][]table.Value{
+			{table.Any(&stringer), table.Any(&err)},
+		},
+	}
+}
+
+func goldenTypeNamed() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"bool", "uint", "float32", "float64", "uintptr", "complex"}),
+		},
+		rows: [][]table.Value{
+			{table.Any(flag(true)), table.Any(size(7)), table.Any(ratio(1.5)), table.Any(amount(2.25)), table.Uintptr(uintptr(42)), table.Any(complex(1, 2))},
+		},
+	}
+}
+
+func goldenTypedNil() renderInput {
 	var nilStringer *testutil.PtrStringer
 	var nilError *testutil.PtrError
-	tb := NewTable(&buf,
-		WithPlaceholder(AllColumns(), "<nil>"),
-		WithHeader([]string{"Stringer", "Error"}),
-	)
-	if err := tb.Render([][]table.Value{{table.Any(nilStringer), table.Any(nilError)}}); err != nil {
-		t.Fatal(err)
+	return renderInput{
+		opts: []Option{
+			WithPlaceholder(AllColumns(), "<nil>"),
+			WithHeader([]string{"Stringer", "Error"}),
+		},
+		rows: [][]table.Value{
+			{table.Any(nilStringer), table.Any(nilError)},
+		},
 	}
-	testutil.AssertGolden(t, "common_typed_nil", buf.Bytes())
 }
 
-func TestGolden_StreamTypedNil(t *testing.T) {
-	var buf bytes.Buffer
-	var nilStringer *testutil.PtrStringer
-	var nilError *testutil.PtrError
-	s := NewStream(&buf,
-		WithPlaceholder(AllColumns(), "<nil>"),
-		WithHeader([]string{"Stringer", "Error"}),
-	)
-	if err := s.Render([]table.Value{table.Any(nilStringer), table.Any(nilError)}); err != nil {
-		t.Fatal(err)
+func goldenValueEqualsPlaceholder() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"A", "B"}),
+			WithPlaceholder(AllColumns(), "N/A"),
+		},
+		rows: [][]table.Value{
+			{table.String("N/A"), table.String("")},
+			{table.String("x"), table.String("N/A")},
+		},
 	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_typed_nil", buf.Bytes())
 }
 
-func TestGolden_TableValueEqualsPlaceholder(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"A", "B"}),
-		WithPlaceholder(AllColumns(), "N/A"),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("N/A"), table.String("")},
-		{table.String("x"), table.String("N/A")},
-	}); err != nil {
-		t.Fatal(err)
+func goldenWideNumber() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"N", "V"}),
+		},
+		rows: [][]table.Value{
+			{table.Int(1), table.Int(1)},
+			{table.Int(2), table.Int(1000000)},
+			{table.Int(3), table.Any(-99)},
+		},
 	}
-	testutil.AssertGolden(t, "common_value_equals_placeholder", buf.Bytes())
 }
 
-func TestGolden_StreamValueEqualsPlaceholder(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"A", "B"}),
-		WithPlaceholder(AllColumns(), "N/A"),
-	)
-	if err := s.Render([]table.Value{table.String("N/A"), table.String("")}); err != nil {
-		t.Fatal(err)
+func goldenZeroWidth() renderInput {
+	return renderInput{
+		opts: []Option{
+			WithHeader([]string{"A", "B", "C"}),
+		},
+		rows: [][]table.Value{
+			{table.String("a\u200Bb"), table.String("\uFEFF"), table.String("x\u200Dy")},
+		},
 	}
-	if err := s.Render([]table.Value{table.String("x"), table.String("N/A")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_value_equals_placeholder", buf.Bytes())
-}
-
-func TestGolden_TableWideNumber(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"N", "V"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.Int(1), table.Int(1)},
-		{table.Int(2), table.Int(1000000)},
-		{table.Int(3), table.Any(-99)},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_wide_number", buf.Bytes())
-}
-
-func TestGolden_StreamWideNumber(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"N", "V"}),
-	)
-	if err := s.Render([]table.Value{table.Int(1), table.Int(1)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.Int(2), table.Int(1000000)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.Int(3), table.Any(-99)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_wide_number", buf.Bytes())
-}
-
-func TestGolden_TableZeroWidth(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"A", "B", "C"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("a\u200Bb"), table.String("\uFEFF"), table.String("x\u200Dy")},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_zero_width", buf.Bytes())
-}
-
-func TestGolden_StreamZeroWidth(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"A", "B", "C"}),
-	)
-	if err := s.Render([]table.Value{table.String("a\u200Bb"), table.String("\uFEFF"), table.String("x\u200Dy")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "common_zero_width", buf.Bytes())
-}
-
-func TestGolden_StreamCSV(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithDelimiter(','),
-		WithHeader([]string{"Name", "Score"}),
-	)
-	if err := s.Render([]table.Value{table.String("alice"), table.Int(100)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("bob"), table.Int(200)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "stream_csv", buf.Bytes())
-}
-
-func TestGolden_StreamQuote(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithDelimiter(','),
-		WithHeader([]string{"Key", "Value"}),
-	)
-	if err := s.Render([]table.Value{table.String("comma"), table.String("a, b")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("newline"), table.String("a\nb")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("quote"), table.String(`say "hi"`)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("plain"), table.String("ok")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "stream_quote", buf.Bytes())
-}
-
-func TestGolden_StreamQuoteCRLF(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"Key", "Value"}),
-	)
-	if err := s.Render([]table.Value{table.String("crlf"), table.String("a\r\nb")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("cr"), table.String("a\rb")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "stream_quote_crlf", buf.Bytes())
-}
-
-func TestGolden_StreamQuoteTab(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"Key", "Value"}),
-	)
-	if err := s.Render([]table.Value{table.String("tab-value"), table.String("a\tb")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("plain"), table.String("ok")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "stream_quote_tab", buf.Bytes())
-}
-
-func TestGolden_StreamSingleRow(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"Name", "Value"}),
-	)
-	if err := s.Render([]table.Value{table.String("foo"), table.Int(1)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "stream_single_row", buf.Bytes())
-}
-
-func TestGolden_StreamTypeMixed(t *testing.T) {
-	var buf bytes.Buffer
-	s := NewStream(&buf,
-		WithHeader([]string{"Label", "Value"}),
-	)
-	if err := s.Render([]table.Value{table.String("text"), table.String("hello")}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("number"), table.Int(42)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("nil"), table.Any(nil)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Render([]table.Value{table.String("neg"), table.Any(-7)}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "stream_type_mixed", buf.Bytes())
-}
-
-func TestGolden_TableCSV(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithDelimiter(','),
-		WithHeader([]string{"Name", "Score", "Note"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("alice"), table.Int(100), table.String("good")},
-		{table.String("bob"), table.Int(200), table.String("needs work")},
-		{table.String("carol"), table.Int(300), table.String("excellent")},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "table_csv", buf.Bytes())
-}
-
-func TestGolden_TableNoHeaderRagged(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf)
-	if err := tb.Render([][]table.Value{
-		{table.String("a"), table.Int(1)},
-		{table.String("b")},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "table_no_header_ragged", buf.Bytes())
-}
-
-func TestGolden_TableQuoteCRLF(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"Key", "Value"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("crlf"), table.String("line1\r\nline2")},
-		{table.String("cr-only"), table.String("a\rb")},
-		{table.String("lf-only"), table.String("a\nb")},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "table_quote_crlf", buf.Bytes())
-}
-
-func TestGolden_TableQuoteTab(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"Key", "Value"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("embedded-tab"), table.String("a\tb")},
-		{table.String("no-tab"), table.String("plain")},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "table_quote_tab", buf.Bytes())
-}
-
-func TestGolden_TableTypeMixed(t *testing.T) {
-	var buf bytes.Buffer
-	tb := NewTable(&buf,
-		WithHeader([]string{"Label", "Value"}),
-	)
-	if err := tb.Render([][]table.Value{
-		{table.String("text"), table.String("hello")},
-		{table.String("number"), table.Int(42)},
-		{table.String("big-num"), table.Int(100000)},
-		{table.String("empty"), table.Any(nil)},
-		{table.String("neg"), table.Any(-7)},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	testutil.AssertGolden(t, "table_type_mixed", buf.Bytes())
 }
