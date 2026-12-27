@@ -2,7 +2,6 @@ package value
 
 import (
 	"fmt"
-	"math"
 	"reflect"
 	"strconv"
 )
@@ -27,50 +26,36 @@ func format(st *Store, input Value) string {
 		return v
 	case nil:
 		return ""
-	case tagBytes:
-		return st.AppendBytes(unpackBytes(input))
-	case tagInt, tagInt8, tagInt16, tagInt32, tagInt64:
-		// #nosec G115 -- Restore the signed bit pattern.
-		return st.AppendInt(int64(input.num))
-	case tagUint, tagUint8, tagUint16, tagUint32, tagUint64, tagUintptr:
-		return st.AppendUint(input.num)
-	case tagFloat32:
-		// #nosec G115 -- Float32 stores exactly 32 bits.
-		return st.AppendFloat(float64(math.Float32frombits(uint32(input.num))), 32)
-	case tagFloat64:
-		return st.AppendFloat(math.Float64frombits(input.num), 64)
-	case tagBool:
-		return strconv.FormatBool(input.num != 0)
-	case int:
-		return st.AppendInt(int64(v))
-	case int8:
-		return st.AppendInt(int64(v))
-	case int16:
-		return st.AppendInt(int64(v))
-	case int32:
-		return st.AppendInt(int64(v))
-	case int64:
-		return st.AppendInt(v)
-	case uint:
-		return st.AppendUint(uint64(v))
-	case uint8:
-		return st.AppendUint(uint64(v))
-	case uint16:
-		return st.AppendUint(uint64(v))
-	case uint32:
-		return st.AppendUint(uint64(v))
-	case uint64:
-		return st.AppendUint(v)
-	case uintptr:
-		return st.AppendUint(uint64(v))
-	case float32:
-		return st.AppendFloat(float64(v), 32)
-	case float64:
-		return st.AppendFloat(v, 64)
-	case bool:
-		return strconv.FormatBool(v)
-	case []byte:
-		return st.AppendBytes(v)
+	case tagBytes, []byte:
+		return st.AppendBytes(input.AsBytes())
+	case tagInt, int:
+		return st.AppendInt(int64(input.AsInt()))
+	case tagInt8, int8:
+		return st.AppendInt(int64(input.AsInt8()))
+	case tagInt16, int16:
+		return st.AppendInt(int64(input.AsInt16()))
+	case tagInt32, int32:
+		return st.AppendInt(int64(input.AsInt32()))
+	case tagInt64, int64:
+		return st.AppendInt(input.AsInt64())
+	case tagUint, uint:
+		return st.AppendUint(uint64(input.AsUint()))
+	case tagUint8, uint8:
+		return st.AppendUint(uint64(input.AsUint8()))
+	case tagUint16, uint16:
+		return st.AppendUint(uint64(input.AsUint16()))
+	case tagUint32, uint32:
+		return st.AppendUint(uint64(input.AsUint32()))
+	case tagUint64, uint64:
+		return st.AppendUint(input.AsUint64())
+	case tagUintptr, uintptr:
+		return st.AppendUint(uint64(input.AsUintptr()))
+	case tagFloat32, float32:
+		return st.AppendFloat(float64(input.AsFloat32()), 32)
+	case tagFloat64, float64:
+		return st.AppendFloat(input.AsFloat64(), 64)
+	case tagBool, bool:
+		return strconv.FormatBool(input.AsBool())
 	case error:
 		if isTypedNil(v) {
 			return ""
