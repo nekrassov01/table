@@ -99,7 +99,9 @@ A reusable `Option` does not mutate captured values on each application. If a va
 
 ### Evaluate only the selected value
 
-Body input uses compact Values to avoid primitive interface boxing without changing the row-oriented API. Primitive Go types are preserved so existing type-sensitive transformations and float32 formatting remain stable. Arbitrary values use an explicit Any fallback. `Any` retains the original boxed value, preserving type identity, slice capacity, and reuse by transformers. A single formatting entry point handles compact and boxed values. Both use the same typed `Store` append methods to convert values and obtain their text views. Primitive strings return their retained view before general type dispatch because they require neither conversion nor output storage. `Any` does not duplicate numeric state or normalize named types at construction, so arbitrary inputs keep their original behavior.
+Compact values preserve primitive Go types without boxing. Keeping numeric restoration in the typed accessors lets formatting and `AsAny` agree on signed values and floating-point precision. `Any` retains the original boxed value so transformers can observe named types and the original capacity of byte slices.
+
+Primitive strings return their retained view before general type dispatch because they require neither conversion nor output storage.
 
 Input retention and output views have separate lifetimes and boundaries. `Value` retention and restoration keep the borrowed pointer and length together; `View` exposes completed output bytes as a string. Neither operation transfers ownership to `Store`. Unsafe operations stay with these responsibilities rather than sharing a file solely because they use `unsafe`.
 

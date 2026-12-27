@@ -337,49 +337,37 @@ func (o Value) AsBool() bool {
 func (o Value) AsAny() any {
 	switch o.any.(type) {
 	case tagString:
-		return unpackString(o)
+		return o.AsString()
 	case tagBytes:
-		return unpackBytes(o)
+		return o.AsBytes()
 	case tagInt:
-		// #nosec G115 -- Restore the original type from its retained bits.
-		return int(o.num)
+		return o.AsInt()
 	case tagInt8:
-		// #nosec G115 -- Restore the original type from its retained bits.
-		return int8(o.num)
+		return o.AsInt8()
 	case tagInt16:
-		// #nosec G115 -- Restore the original type from its retained bits.
-		return int16(o.num)
+		return o.AsInt16()
 	case tagInt32:
-		// #nosec G115 -- Restore the original type from its retained bits.
-		return int32(o.num)
+		return o.AsInt32()
 	case tagInt64:
-		// #nosec G115 -- Restore the original type from its retained bits.
-		return int64(o.num)
+		return o.AsInt64()
 	case tagUint:
-		// #nosec G115 -- Restore the original type from its retained bits.
-		return uint(o.num)
+		return o.AsUint()
 	case tagUint8:
-		// #nosec G115 -- Restore the original type from its retained bits.
-		return uint8(o.num)
+		return o.AsUint8()
 	case tagUint16:
-		// #nosec G115 -- Restore the original type from its retained bits.
-		return uint16(o.num)
+		return o.AsUint16()
 	case tagUint32:
-		// #nosec G115 -- Restore the original type from its retained bits.
-		return uint32(o.num)
+		return o.AsUint32()
 	case tagUint64:
-		// #nosec G115 -- Restore the original type from its retained bits.
-		return uint64(o.num)
+		return o.AsUint64()
 	case tagUintptr:
-		// #nosec G115 -- Restore the original type from its retained bits.
-		return uintptr(o.num)
+		return o.AsUintptr()
 	case tagFloat32:
-		// #nosec G115 -- Float32 stores exactly 32 bits.
-		return math.Float32frombits(uint32(o.num))
+		return o.AsFloat32()
 	case tagFloat64:
-		return math.Float64frombits(o.num)
+		return o.AsFloat64()
 	case tagBool:
-		return o.num != 0
+		return o.AsBool()
 	default:
 		return o.any
 	}
