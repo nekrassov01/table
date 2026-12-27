@@ -533,6 +533,70 @@ func TestFormat(t *testing.T) {
 	}
 }
 
+func TestFormatInt(t *testing.T) {
+	type args struct {
+		n int
+	}
+	type want struct {
+		text   string
+		stored int
+	}
+	tests := []struct {
+		name string
+		args args
+		want want
+	}{
+		{
+			name: "negative",
+			args: args{
+				n: -1,
+			},
+			want: want{
+				text:   "-1",
+				stored: 2,
+			},
+		},
+		{
+			name: "zero",
+			args: args{
+				n: 0,
+			},
+			want: want{
+				text: "0",
+			},
+		},
+		{
+			name: "two digits",
+			args: args{
+				n: 99,
+			},
+			want: want{
+				text: "99",
+			},
+		},
+		{
+			name: "three digits",
+			args: args{
+				n: 100,
+			},
+			want: want{
+				text:   "100",
+				stored: 3,
+			},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			var st Store
+			testutil.AssertValue(t, Format(&st, Int(test.args.n)), test.want.text, "Int")
+			testutil.AssertValue(t, st.Mark(), test.want.stored, "Int storage")
+			st.Reset()
+			testutil.AssertValue(t, Format(&st, Any(test.args.n)), test.want.text, "Any")
+			testutil.AssertValue(t, st.Mark(), test.want.stored, "Any storage")
+		})
+	}
+}
+
 func Test_formatReflect(t *testing.T) {
 	type args struct {
 		value any
