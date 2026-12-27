@@ -116,11 +116,8 @@ CI also vets the Go command packages under `.agents/skills`, which are not inclu
 GitHub Actions dependencies are pinned in `.github/workflows/actions.lock`. Workflow files use full version tags.
 The lockfile covers direct and transitive actions. It does not pin tools downloaded by actions or shell commands.
 
-Install the official GitHub CLI extension after authenticating with `gh auth login`:
-
-```sh
-gh extension install github/gh-actions-lock --pin v0.4.1
-```
+After authenticating with `gh auth login`, run the install command from the
+[Verify lockfile workflow](../.github/workflows/verify-lockfile.yml) to use the same `gh-actions-lock` version as CI.
 
 After adding a workflow or changing an action reference, regenerate and verify the lockfile:
 
