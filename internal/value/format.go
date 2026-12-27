@@ -29,7 +29,12 @@ func format(st *Store, input Value) string {
 	case tagBytes, []byte:
 		return st.AppendBytes(input.AsBytes())
 	case tagInt, int:
-		return st.AppendInt(int64(input.AsInt()))
+		x := input.AsInt()
+		// strconv reuses decimal strings for 0 through 99.
+		if x >= 0 && x < 100 {
+			return strconv.Itoa(x)
+		}
+		return st.AppendInt(int64(x))
 	case tagInt8, int8:
 		return st.AppendInt(int64(input.AsInt8()))
 	case tagInt16, int16:

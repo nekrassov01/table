@@ -1019,7 +1019,7 @@ func Test_compiler_compileCells(t *testing.T) {
 						width: 2,
 					},
 				},
-				stringMark: 2,
+				stringMark: 0,
 			},
 		},
 		{

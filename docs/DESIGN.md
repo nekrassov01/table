@@ -101,7 +101,7 @@ A reusable `Option` does not mutate captured values on each application. If a va
 
 Compact values preserve primitive Go types without boxing. Keeping numeric restoration in the typed accessors lets formatting and `AsAny` agree on signed values and floating-point precision. `Any` retains the original boxed value so transformers can observe named types and the original capacity of byte slices.
 
-Primitive strings return their retained view before general type dispatch because they require neither conversion nor output storage.
+A standalone cell can reuse existing text. Primitive strings return their retained view before general type dispatch. For `int` values from 0 through 99, `strconv.Itoa` supplies decimal strings without a write to `Store`. Collection elements must still be appended to the same buffer as the brackets and separators, so this optimization belongs in `Format` and leaves `Store.AppendInt` unconditional.
 
 Input retention and output views have separate lifetimes and boundaries. `Value` retention and restoration keep the borrowed pointer and length together; `View` exposes completed output bytes as a string. Neither operation transfers ownership to `Store`. Unsafe operations stay with these responsibilities rather than sharing a file solely because they use `unsafe`.
 
